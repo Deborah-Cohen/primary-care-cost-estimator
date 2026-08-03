@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primary Care Staffing Cost Estimator</title>
+<style>
+
+:root{
+  --paper:#FBFBFA; --card:#FFFFFF;
+  --ink:#16191C; --ink2:#4A535C; --ink3:#79838D;
+  --line:#E3E6E9; --line2:#C9D0D6;
+  --teal:#12626F; --teal-d:#0C4A54; --teal-soft:#E9F1F2;
+  --amber:#E69F00; --amber-ink:#3D2C00;
+  --radius:10px;
+  --sans:"Segoe UI", -apple-system, BlinkMacSystemFont, Lato, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono:ui-monospace, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--sans); font-size:15px; line-height:1.5;
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px; margin:0 auto; padding:28px 20px 72px}
+
+header{border-bottom:1px solid var(--line); padding-bottom:20px; margin-bottom:26px}
+.eyebrow{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink3); font-weight:600; margin:0 0 8px}
+h1{font-size:26px; line-height:1.2; letter-spacing:-.015em; font-weight:650; margin:0 0 8px}
+.sub{margin:0; color:var(--ink2); max-width:62ch; font-size:14.5px}
+
+.cols{display:grid; grid-template-columns:1fr; gap:26px}
+@media(min-width:900px){ .cols{grid-template-columns:330px 1fr; gap:32px; align-items:start} }
+
+.panel{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px}
+.panel + .panel{margin-top:18px}
+.panel h2{
+  font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink3);
+  font-weight:600; margin:0 0 16px; padding-bottom:10px; border-bottom:1px solid var(--line)
+}
+
+.field{margin-bottom:20px}
+.field:last-child{margin-bottom:0}
+.field > label,.flabel{display:block; font-size:13.5px; font-weight:600; margin-bottom:7px; color:var(--ink)}
+.hint{font-size:12px; color:var(--ink3); margin-top:6px; line-height:1.45}
+
+.seg{display:flex; border:1px solid var(--line2); border-radius:8px; overflow:hidden; background:#F4F6F7}
+.seg button{
+  flex:1; appearance:none; border:0; background:transparent; cursor:pointer;
+  font:inherit; font-size:13.5px; font-weight:550; color:var(--ink2);
+  padding:9px 8px; line-height:1.3; transition:background .12s,color .12s
+}
+.seg button + button{border-left:1px solid var(--line2)}
+.seg button[aria-pressed="true"]{background:var(--teal); color:#fff; font-weight:650}
+.seg button:hover:not([aria-pressed="true"]){background:#E8ECEE}
+
+input[type=number],select{
+  width:100%; font:inherit; font-size:15px; color:var(--ink);
+  padding:9px 10px; border:1px solid var(--line2); border-radius:8px; background:#fff;
+  font-variant-numeric:tabular-nums;
+}
+select{cursor:pointer; padding-right:30px}
+input[type=number]{-moz-appearance:textfield}
+input[type=range]{width:100%; margin:12px 0 2px; accent-color:var(--teal); cursor:pointer}
+:focus-visible{outline:2.5px solid var(--teal); outline-offset:2px}
+
+.switch{display:flex; align-items:flex-start; gap:11px; cursor:pointer}
+.switch input{
+  appearance:none; -webkit-appearance:none; margin:2px 0 0; flex:0 0 40px;
+  width:40px; height:22px; border-radius:11px; background:#C9D0D6; border:0;
+  position:relative; cursor:pointer; transition:background .15s
+}
+.switch input::after{
+  content:""; position:absolute; top:3px; left:3px; width:16px; height:16px;
+  border-radius:50%; background:#fff; transition:transform .15s
+}
+.switch input:checked{background:var(--teal)}
+.switch input:checked::after{transform:translateX(18px)}
+.switch span{font-size:13.5px; font-weight:550; line-height:1.35}
+.switch .hint{font-weight:400; margin-top:3px}
+
+.btn{
+  appearance:none; font:inherit; font-size:13px; font-weight:600; cursor:pointer;
+  background:#fff; color:var(--ink); border:1px solid var(--line2);
+  border-radius:8px; padding:8px 14px; transition:background .12s
+}
+.btn:hover{background:#F2F5F6}
+.btnrow{display:flex; gap:9px; flex-wrap:wrap; margin-top:6px}
+
+.headline{display:flex; flex-wrap:wrap; gap:26px 40px; align-items:flex-end}
+.metric .k{font-size:11px; letter-spacing:.11em; text-transform:uppercase; color:var(--ink3); font-weight:600; margin-bottom:5px}
+.metric .v{font-size:40px; line-height:1; font-weight:650; letter-spacing:-.02em}
+.metric .v.sm{font-size:26px; font-weight:600}
+.metric .n{font-size:12px; color:var(--ink3); margin-top:6px}
+.pmpm .v{color:var(--teal-d)}
+
+.split{margin-top:24px; padding-top:20px; border-top:1px solid var(--line)}
+.bar{display:flex; height:34px; border-radius:6px; overflow:hidden; border:1px solid var(--line)}
+.bar div{
+  display:flex; align-items:center; justify-content:center; min-width:0;
+  font-size:12.5px; font-weight:600; color:#fff; white-space:nowrap; padding:0 6px; transition:flex-basis .18s
+}
+.bar .sal{background:var(--teal)}
+.bar .ops{background:var(--amber); color:var(--amber-ink)}
+.legend{display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:12px; font-size:13px; color:var(--ink2)}
+.legend b{color:var(--ink); font-weight:650}
+.sw{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:7px; vertical-align:baseline}
+
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:1px; margin-top:22px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden}
+.compare div{background:#fff; padding:13px 15px}
+.compare .lab{font-size:12px; color:var(--ink3); font-weight:600; margin-bottom:4px}
+.compare .num{font-size:19px; font-weight:650}
+.compare .on{background:var(--teal-soft)}
+.compare .on .num{color:var(--teal-d)}
+
+.tablewrap{margin-top:30px; overflow-x:auto; -webkit-overflow-scrolling:touch}
+table{width:100%; border-collapse:collapse; font-size:14px; min-width:620px}
+caption{text-align:left; font-size:13px; color:var(--ink2); padding:0 0 14px; line-height:1.5}
+th,td{padding:9px 11px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+th{font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--ink3); font-weight:650; border-bottom:1.5px solid var(--line2); vertical-align:bottom}
+th:first-child,td:first-child{text-align:left; white-space:normal; min-width:210px; padding-left:2px}
+tbody tr:hover{background:#F7F9F9}
+tbody tr.zero td{color:var(--ink3)}
+tfoot td{font-weight:700; border-top:1.5px solid var(--line2); border-bottom:0; padding-top:12px}
+td.fte{padding-right:4px}
+.ftecell{display:flex; align-items:center; justify-content:flex-end; gap:5px}
+.ftecell input{width:78px; text-align:right; padding:6px 8px; font-size:14px}
+.ftecell input.edited{border-color:var(--teal); background:var(--teal-soft); font-weight:650}
+.revert{
+  appearance:none; border:0; background:transparent; cursor:pointer; padding:3px 4px;
+  color:var(--teal); font:inherit; font-size:15px; line-height:1; border-radius:4px; visibility:hidden
+}
+.revert.show{visibility:visible}
+.revert:hover{background:var(--teal-soft)}
+
+details.notes{margin-top:26px; background:var(--card); border:1px solid var(--line); border-radius:var(--radius)}
+details.notes > summary{cursor:pointer; padding:15px 20px; font-size:13.5px; font-weight:650; list-style:none; display:flex; justify-content:space-between; align-items:center}
+details.notes > summary::-webkit-details-marker{display:none}
+details.notes > summary::after{content:"+"; color:var(--ink3); font-size:17px; font-weight:400}
+details.notes[open] > summary::after{content:"\2013"}
+.notesbody{padding:4px 20px 20px; border-top:1px solid var(--line); font-size:13.5px; color:var(--ink2)}
+.notesbody h3{font-size:13px; font-weight:650; color:var(--ink); margin:18px 0 7px}
+.notesbody h3:first-child{margin-top:14px}
+.notesbody p,.notesbody li{line-height:1.6; max-width:78ch}
+.notesbody ul{padding-left:20px; margin:6px 0}
+.notesbody code{background:#F2F5F6; padding:1.5px 5px; border-radius:4px; font-size:12.5px; font-family:var(--mono)}
+.adv{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:16px; margin-top:14px}
+.adv .flabel{font-size:12.5px; font-weight:600}
+
+@media print{
+  body{background:#fff; font-size:11pt}
+  .wrap{max-width:none; padding:0}
+  .noprint{display:none !important}
+  .cols{grid-template-columns:1fr; gap:14px}
+  .panel,details.notes{border:1px solid #999; break-inside:avoid}
+  details.notes{display:none}
+  input,select{border:0; padding:0; font-weight:600}
+  .ftecell input{background:none !important}
+  table{min-width:0; font-size:9.5pt}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none !important; animation:none !important}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Primary care staffing</p>
+  <h1>Staffing Cost Estimator</h1>
+  <p class="sub">Input details about clinic, price market, and staff FTE. The tool works out what the team costs per year and per patient per month.<br><br>Wage and salary data for a specific set of parameters can be exported as a csv or pdf.<br><br> <strong>Reset</strong> returns to baseline settings.</p>
+</header>
+
+<div class="cols">
+
+  <!-- ============ INPUTS ============ -->
+  <div>
+    <div class="panel">
+      <h2>1 &nbsp;Practice Settings</h2>
+
+      <div class="field">
+        <span class="flabel" id="popLbl">Patient population</span>
+        <div class="seg" role="group" aria-labelledby="popLbl">
+          <button type="button" id="popIndex" aria-pressed="true">Index</button>
+          <button type="button" id="popHsn" aria-pressed="false">High social needs</button>
+        </div>
+        <p class="hint" id="popHint"></p>
+      </div>
+
+      <div class="field">
+        <label for="panel">Number of Patient Lives</label>
+        <input type="number" id="panel" value="10000" min="100" max="200000" step="100"
+               inputmode="numeric" aria-describedby="panelHint">
+        <input type="range" id="panelRange" value="10000" min="1000" max="50000" step="500"
+               aria-label="Number of Patient Lives">
+        <p class="hint" id="panelHint">Slider covers 1,000&ndash;50,000. Type any number from 100 to 200,000.</p>
+      </div>
+
+      <div class="field">
+        <label for="col">Cost of living</label>
+        <select id="col">
+          <option value="0.84">Lower than average &mdash; &times;0.84</option>
+          <option value="1" selected>About average &mdash; &times;1.00</option>
+          <option value="1.18">Higher than average &mdash; &times;1.18</option>
+          <option value="custom">Set my own&hellip;</option>
+        </select>
+        <div id="colCustomWrap" style="display:none; margin-top:9px">
+          <input type="number" id="colCustom" value="1" min="0.5" max="2" step="0.01"
+                 aria-label="Set my own&hellip;">
+          <p class="hint">Multiplier from 0.50 to 2.00. 1.00 = national average.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2 &nbsp;Wage Settings</h2>
+
+      <div class="field">
+        <span class="flabel" id="wageLbl">Wage level</span>
+        <div class="seg" role="group" aria-labelledby="wageLbl">
+          <button type="button" id="wP50" aria-pressed="true">Median</button>
+          <button type="button" id="wP75" aria-pressed="false">75th percentile</button>
+        </div>
+        <p class="hint">Use median for a typical wage for a role, and use the 75th percentile for higher-paying markets or a more experienced team.</p>
+      </div>
+
+      <div class="field">
+        <span class="flabel" id="yrLbl">Dollar year</span>
+        <div class="seg" role="group" aria-labelledby="yrLbl">
+          <button type="button" id="y2024" aria-pressed="false">2024 dollars</button>
+          <button type="button" id="y2026" aria-pressed="true">2026 dollars</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" id="scale" checked>
+          <span>Staffing grows with # of patient lives
+            <span class="hint">On: FTE adjusts proportionally with number of patients. Off: FTE stays fixed.</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="btnrow noprint">
+        <button class="btn" type="button" id="reset">Reset everything</button>
+        <button class="btn" type="button" id="print">Print / save PDF</button>
+        <button class="btn" type="button" id="csv">Download CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RESULTS ============ -->
+  <div>
+    <div class="panel">
+      <h2>What it costs</h2>
+
+      <div class="headline">
+        <div class="metric pmpm">
+          <div class="k">Per patient per month</div>
+          <div class="v" id="oPmpm">$0</div>
+          <div class="n" id="oPmpmNote"></div>
+        </div>
+        <div class="metric">
+          <div class="k">Total per year</div>
+          <div class="v sm" id="oYear">$0</div>
+          <div class="n" id="oPerPt"></div>
+        </div>
+        <div class="metric">
+          <div class="k">Total staff</div>
+          <div class="v sm" id="oFte">0</div>
+          <div class="n" id="oFteNote"></div>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="bar" role="img" aria-labelledby="barLegend">
+          <div class="sal" id="barSal"></div>
+          <div class="ops" id="barOps"></div>
+        </div>
+        <div class="legend" id="barLegend">
+          <span><span class="sw" style="background:var(--teal)"></span>Salaries &amp; benefits <b id="lSal">$0</b></span>
+          <span><span class="sw" style="background:var(--amber)"></span>Operations <b id="lOps">$0</b></span>
+        </div>
+      </div>
+
+      <div class="compare" aria-label="Both populations at these settings">
+        <div id="cmpIndex"><div class="lab">Index population</div><div class="num" id="cmpIndexV">$0</div></div>
+        <div id="cmpHsn"><div class="lab">High social needs</div><div class="num" id="cmpHsnV">$0</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tablewrap">
+  <table>
+    <caption>Team and cost by role. Type over any FTE to build your own staffing mix . Click <span aria-hidden="true">&times;</span> to put a row back.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Role</th>
+        <th scope="col">FTE</th>
+        <th scope="col">Cost per FTE</th>
+        <th scope="col">Salary per year</th>
+        <th scope="col">PMPM</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+    <tfoot>
+      <tr>
+        <td>Total</td>
+        <td id="tFte">0</td>
+        <td></td>
+        <td id="tSal">$0</td>
+        <td id="tPmpm">$0</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
+<details class="notes">
+  <summary>Assumptions, sources, and advanced settings</summary>
+  <div class="notesbody">
+
+    <h3>Assumptions</h3>
+    <p>Tool was set up and tested with these assumptions. Limit editing unless necessary.<br> <strong>Reset everything</strong> restores them.</p>
+    <div class="adv">
+      <div>
+        <span class="flabel">Wage adjustment factor</span>
+        <input type="number" id="aWage" value="1.3" min="1" max="3" step="0.01">
+        <p class="hint">Applied to national BLS wages to cover benefits and local market conditions.</p>
+      </div>
+      <div>
+        <span class="flabel">Operations cost (% of salary)</span>
+        <input type="number" id="aOps" value="42.857" min="0" max="200" step="0.001">
+        <p class="hint">Non-salary running costs. Default 42.857% (3/7 of salary).</p>
+      </div>
+      <div>
+        <span class="flabel">Inflation factor to 2026</span>
+        <input type="number" id="aInfl" value="1.067" min="1" max="2" step="0.001">
+        <p class="hint">Converts 2024 wage data to 2026 dollars. Default 1.067.</p>
+      </div>
+      <div>
+        <span class="flabel">Reference panel size</span>
+        <input type="number" id="aRef" value="10000" min="1000" max="100000" step="500">
+        <p class="hint">Panel the model FTEs were built for. Staffing scales up or down from here.</p>
+      </div>
+    </div>
+
+    <h3>How the numbers are calculated</h3>
+    <ul>
+Cost per FTE = national BLS annual wage &times; wage adjustment factor &times; cost-of-living multiplier.<br>Salary total = the FTE for each role &times; that role's cost per FTE, added up.<br>Operations cost = salary total &times; the operations percentage.<br>Total = salary + operations, then multiplied by the inflation factor, if using 2026 dollars.<br>PMPM (per patient per month) = total &divide; 12 &divide; panel size.<br>
+    </ul>
+
+    <h3>Where the numbers come from</h3>
+    <ul>
+<strong>Wages</strong> &mdash; May 2024 BLS annual wages for industry 'Offices of Physicians' (code 621100). Wages pulled by occupation for median (P50) and 75th percentile (P75), available at https://data.bls.gov/oes/#/home <br><strong>Model FTEs</strong> &mdash; recommended staffing FTE from the Index Model and HSN Model, normalized to a 10,000-patient panel. <br><strong>Wage adjustment (1.3)</strong>, using benefits estimate from Meyers, et al (2018). Meyers, D., LeRoy, L., Bailit, M., Schaefer, J., Wagner, E., & Zhan, C. (2018). Workforce Configurations to Provide High-Quality, Comprehensive Primary Care: a Mixed-Method Exploration of Staffing for Four Types of Primary Care Practices. Journal of general internal medicine, 33(10), 1774–1779. https://doi.org/10.1007/s11606-018-4530-7 <br><strong>Operations ratio (3/7, operations/salary)</strong> derived using estimates from Medical Group Management Association (MGMA)</strong> <br><strong>Cost-of-living multipliers (0.84 / 1.00 / 1.18)</strong> derived for this tool as the median ratio of the low-region and high-region wage columns to the medium-region column across roles. They are intended as a rough adjustment factor, not a metro-specific index &mdash; use <em>Set my own</em> if you have a local figure.
+    </ul>
+
+    <h3>Misc. Notes</h3>
+    <ul>
+Default settings reproduce the following values:<br> Index at 10,000 lives, median wages, 2026 dollars gives <strong>$69.83</strong> PMPM, and high social needs gives <strong>$112.41</strong> PMPM.<br><br> Cost of living is applied to wages only. Operations cost follows salary, so it moves with it.<br><br>These are only estimates. Real costs vary
+    </ul>
+  </div>
+</details>
+
+</div>
+
+<script>
+"use strict";
+var ROLES = [
+  {name:"Physician (MD/DO)", p50:235170, p75:293962.5, idx:3.9, hsn:4.4},
+  {name:"Physician assistant", p50:129640, p75:153140, idx:2.7, hsn:3.05},
+  {name:"Nurse practitioner", p50:126840, p75:139760, idx:2.7, hsn:3.05},
+  {name:"Registered nurse (RN)", p50:81190, p75:98970, idx:3, hsn:5.1},
+  {name:"Medical assistant", p50:43880, p75:47220, idx:0, hsn:0},
+  {name:"Licensed practical nurse (LPN)", p50:57660, p75:63150, idx:13.5, hsn:25.5},
+  {name:"Front desk staff", p50:41790, p75:47490, idx:9, hsn:10.2},
+  {name:"Office / practice manager", p50:100780, p75:154120, idx:1, hsn:1},
+  {name:"Pharmacist", p50:143840, p75:163680, idx:1.8, hsn:2.04},
+  {name:"Behavioral health clinician (psych., LCSW, LMFT)", p50:106430, p75:134230, idx:4.5, hsn:10.2},
+  {name:"Psychiatrist (MD)", p50:296410, p75:370512.5, idx:0, hsn:0},
+  {name:"Psychiatric nurse practitioner", p50:126840, p75:139760, idx:0, hsn:2.5},
+  {name:"Social worker (unlicensed)", p50:71360, p75:90420, idx:0, hsn:0},
+  {name:"Community health worker / peer support", p50:48270, p75:56170, idx:2, hsn:7},
+  {name:"Lab technician / phlebotomist", p50:40480, p75:46700, idx:0, hsn:0},
+  {name:"Dietitian / nutritionist", p50:75760, p75:94930, idx:2, hsn:2},
+  {name:"Radiographer", p50:66060, p75:80370, idx:0, hsn:0},
+  {name:"Dentist", p50:176880, p75:213460, idx:0, hsn:1}
+];
+
+var DEFAULTS = {pop:"idx", panel:10000, col:"1", colCustom:1, wage:"p50", year:2026,
+                scale:true, wageAdj:1.3, opsPct:42.857, infl:1.067, ref:10000};
+var HINT_INDEX = "The standard evidence-based primary care team.";
+var HINT_HSN = "A team built for a panel with high social needs &mdash; more behavioral health, community health workers, and nursing.";
+var LBL_SAL = "salaries", LBL_OPS = "operations";
+var LBL_PERYEAR = "per patient per year", LBL_FTE = "FTE per 10,000 patients", LBL_RESET = "Reset everything";
+
+var $ = function(id){ return document.getElementById(id); };
+var money0 = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+var money2 = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2});
+var num = new Intl.NumberFormat("en-US",{maximumFractionDigits:1});
+
+var S = Object.assign({}, DEFAULTS);
+var overrides = {};
+
+// Always returns a usable number. This is what keeps a stray keystroke from breaking anything.
+function safe(raw, fallback, min, max){
+  var v = parseFloat(raw);
+  if (!isFinite(v)) return fallback;
+  return Math.min(max, Math.max(min, v));
+}
+function colMult(){ return safe(S.col === "custom" ? S.colCustom : S.col, 1, 0.5, 2); }
+function modelFte(i, pop){ return ROLES[i][pop === "hsn" ? "hsn" : "idx"]; }
+function baseFte(i, pop){
+  var f = modelFte(i, pop);
+  return S.scale ? f * (safe(S.panel,10000,100,200000) / safe(S.ref,10000,1000,100000)) : f;
+}
+function fteOf(i, pop){
+  return (pop === S.pop && overrides[i] !== undefined) ? overrides[i] : baseFte(i, pop);
+}
+
+function compute(pop){
+  var panel = safe(S.panel, 10000, 100, 200000);
+  var wageKey = S.wage === "p75" ? "p75" : "p50";
+  var adj = safe(S.wageAdj, DEFAULTS.wageAdj, 1, 3) * colMult();
+  var opsRate = safe(S.opsPct, DEFAULTS.opsPct, 0, 200) / 100;
+  var infl = S.year === 2026 ? safe(S.infl, DEFAULTS.infl, 1, 2) : 1;
+
+  var rows = [], salary = 0, fte = 0;
+  for (var i = 0; i < ROLES.length; i++){
+    var f = fteOf(i, pop);
+    var per = ROLES[i][wageKey] * adj * infl;
+    var cost = f * per;
+    salary += cost; fte += f;
+    rows.push({i:i, name:ROLES[i].name, fte:f, per:per, cost:cost,
+               pmpm: panel > 0 ? cost / 12 / panel : 0});
+  }
+  var ops = salary * opsRate, total = salary + ops;
+  return {rows:rows, fte:fte, salary:salary, ops:ops, total:total,
+          pmpm: panel > 0 ? total / 12 / panel : 0, panel:panel};
+}
+
+var built = false;
+function buildTable(){
+  var html = "";
+  for (var i = 0; i < ROLES.length; i++){
+    var nm = ROLES[i].name.replace(/"/g, "");
+    html += '<tr id="r' + i + '">'
+         +  '<td>' + ROLES[i].name + '</td>'
+         +  '<td class="fte"><div class="ftecell">'
+         +    '<input type="number" id="f' + i + '" min="0" max="200" step="0.05" inputmode="decimal" '
+         +    'aria-label="FTE, ' + nm + '">'
+         +    '<button type="button" class="revert" id="v' + i + '" aria-label="Reset FTE, ' + nm + '">&times;</button>'
+         +  '</div></td>'
+         +  '<td id="p' + i + '"></td><td id="c' + i + '"></td><td id="m' + i + '"></td></tr>';
+  }
+  $("tbody").innerHTML = html;
+
+  for (var j = 0; j < ROLES.length; j++){
+    (function(k){
+      var inp = $("f" + k);
+      inp.addEventListener("input", function(){
+        if (inp.value.trim() === "") { delete overrides[k]; render(true); return; }
+        overrides[k] = safe(inp.value, 0, 0, 200);
+        render(true);
+      });
+      inp.addEventListener("blur", function(){
+        if (overrides[k] === undefined) { render(); return; }
+        overrides[k] = safe(inp.value, 0, 0, 200);
+        render();
+      });
+      $("v" + k).addEventListener("click", function(){ delete overrides[k]; render(); $("f" + k).focus(); });
+    })(j);
+  }
+  built = true;
+}
+
+// skipFocused: don't rewrite the box the person is typing in
+function render(skipFocused){
+  if (!built) buildTable();
+  var r = compute(S.pop);
+  var alt = compute(S.pop === "idx" ? "hsn" : "idx");
+  var active = document.activeElement;
+
+  for (var n = 0; n < r.rows.length; n++){
+    var row = r.rows[n], inp = $("f" + row.i), edited = overrides[row.i] !== undefined;
+    if (!(skipFocused && inp === active)){
+      var shown = Math.round(row.fte * 1000) / 1000;
+      if (parseFloat(inp.value) !== shown) inp.value = shown;
+    }
+    inp.classList.toggle("edited", edited);
+    $("v" + row.i).classList.toggle("show", edited);
+    $("r" + row.i).classList.toggle("zero", row.fte === 0 && !edited);
+    $("p" + row.i).textContent = money0.format(row.per);
+    $("c" + row.i).textContent = money0.format(row.cost);
+    $("m" + row.i).textContent = money2.format(row.pmpm);
+  }
+  $("tFte").textContent  = num.format(r.fte);
+  $("tSal").textContent  = money0.format(r.salary);
+  $("tPmpm").textContent = money2.format(r.salary / 12 / r.panel);
+
+  $("oPmpm").textContent = money2.format(r.pmpm);
+  $("oPmpmNote").textContent = ($("wP75").getAttribute("aria-pressed") === "true"
+      ? $("wP75").textContent : $("wP50").textContent) + " wages, " + S.year + " dollars";
+  $("oYear").textContent = money0.format(r.total);
+  $("oPerPt").textContent = money0.format(r.panel > 0 ? r.total / r.panel : 0) + " " + LBL_PERYEAR;
+  $("oFte").textContent = num.format(r.fte);
+  $("oFteNote").textContent = num.format(r.panel > 0 ? r.fte / r.panel * 10000 : 0) + " " + LBL_FTE;
+
+  var pctSal = r.total > 0 ? r.salary / r.total * 100 : 70;
+  $("barSal").style.flexBasis = pctSal + "%";
+  $("barOps").style.flexBasis = (100 - pctSal) + "%";
+  $("barSal").textContent = Math.round(pctSal) + "% " + LBL_SAL;
+  $("barOps").textContent = Math.round(100 - pctSal) + "% " + LBL_OPS;
+  $("lSal").textContent = money0.format(r.salary);
+  $("lOps").textContent = money0.format(r.ops);
+
+  var iRes = S.pop === "idx" ? r : alt, hRes = S.pop === "hsn" ? r : alt;
+  $("cmpIndexV").textContent = money2.format(iRes.pmpm) + " PMPM";
+  $("cmpHsnV").textContent   = money2.format(hRes.pmpm) + " PMPM";
+  $("cmpIndex").classList.toggle("on", S.pop === "idx");
+  $("cmpHsn").classList.toggle("on", S.pop === "hsn");
+
+  $("popHint").textContent = S.pop === "idx" ? HINT_INDEX : HINT_HSN;
+
+  var edits = Object.keys(overrides).length;
+  $("reset").textContent = edits ? LBL_RESET + " (" + edits + " edited)" : LBL_RESET;
+}
+
+function segment(map, key, after){
+  Object.keys(map).forEach(function(id){
+    $(id).addEventListener("click", function(){
+      S[key] = map[id];
+      Object.keys(map).forEach(function(o){ $(o).setAttribute("aria-pressed", String(o === id)); });
+      if (after) after();
+      render();
+    });
+  });
+}
+segment({popIndex:"idx", popHsn:"hsn"}, "pop", function(){ overrides = {}; });
+segment({wP50:"p50", wP75:"p75"}, "wage");
+segment({y2024:2024, y2026:2026}, "year");
+
+function syncPanel(v, from){
+  S.panel = v;
+  if (from !== "num")   $("panel").value = v;
+  if (from !== "range") $("panelRange").value = Math.min(50000, Math.max(1000, v));
+  render();
+}
+$("panel").addEventListener("input", function(){
+  var v = parseFloat(this.value);
+  if (isFinite(v) && v >= 100 && v <= 200000) syncPanel(v, "num");
+});
+$("panel").addEventListener("blur", function(){
+  syncPanel(safe(this.value, DEFAULTS.panel, 100, 200000), "range");
+  this.value = S.panel;
+});
+$("panelRange").addEventListener("input", function(){ syncPanel(parseFloat(this.value), "range"); });
+
+$("col").addEventListener("change", function(){
+  S.col = this.value;
+  $("colCustomWrap").style.display = this.value === "custom" ? "block" : "none";
+  if (this.value === "custom") $("colCustom").focus();
+  render();
+});
+$("colCustom").addEventListener("input", function(){ S.colCustom = this.value; render(); });
+$("colCustom").addEventListener("blur", function(){
+  S.colCustom = safe(this.value, 1, 0.5, 2); this.value = S.colCustom; render();
+});
+$("scale").addEventListener("change", function(){ S.scale = this.checked; render(); });
+
+[["aWage","wageAdj",1,3],["aOps","opsPct",0,200],
+ ["aInfl","infl",1,2],["aRef","ref",1000,100000]].forEach(function(a){
+  var el = $(a[0]);
+  el.addEventListener("input", function(){ S[a[1]] = el.value; render(); });
+  el.addEventListener("blur",  function(){
+    S[a[1]] = safe(el.value, DEFAULTS[a[1]], a[2], a[3]); el.value = S[a[1]]; render();
+  });
+});
+
+$("reset").addEventListener("click", function(){
+  S = Object.assign({}, DEFAULTS); overrides = {};
+  $("panel").value = $("panelRange").value = DEFAULTS.panel;
+  $("col").value = DEFAULTS.col; $("colCustom").value = 1;
+  $("colCustomWrap").style.display = "none";
+  $("scale").checked = true;
+  $("aWage").value = DEFAULTS.wageAdj; $("aOps").value = DEFAULTS.opsPct;
+  $("aInfl").value = DEFAULTS.infl;    $("aRef").value = DEFAULTS.ref;
+  [["popIndex",true],["popHsn",false],["wP50",true],["wP75",false],["y2024",false],["y2026",true]]
+    .forEach(function(p){ $(p[0]).setAttribute("aria-pressed", String(p[1])); });
+  render();
+});
+$("print").addEventListener("click", function(){ window.print(); });
+
+$("csv").addEventListener("click", function(){
+  var r = compute(S.pop);
+  var q = function(s){ return '"' + String(s).replace(/"/g, '""') + '"'; };
+  var L = [
+    [document.title],
+    ["Generated", new Date().toLocaleString()],
+    [],
+    ["Patient population", S.pop === "hsn" ? $("popHsn").textContent : $("popIndex").textContent],
+    ["Panel size", r.panel],
+    ["Cost-of-living multiplier", colMult()],
+    ["Wage level", S.wage === "p75" ? $("wP75").textContent : $("wP50").textContent],
+    ["Dollar year", S.year],
+    ["Staffing grows with panel size", S.scale ? "Yes" : "No"],
+    ["Wage adjustment factor", safe(S.wageAdj, DEFAULTS.wageAdj, 1, 3)],
+    ["Operations cost (% of salary)", safe(S.opsPct, DEFAULTS.opsPct, 0, 200)],
+    ["Inflation factor", S.year === 2026 ? safe(S.infl, DEFAULTS.infl, 1, 2) : 1],
+    ["Reference panel size", safe(S.ref, DEFAULTS.ref, 1000, 100000)],
+    [],
+    ["Role","FTE","Cost per FTE","Salary per year","PMPM"]
+  ];
+  r.rows.forEach(function(x){
+    L.push([x.name, x.fte, Math.round(x.per), Math.round(x.cost), x.pmpm.toFixed(2)]);
+  });
+  L.push([]);
+  L.push(["Total FTE", r.fte]);
+  L.push(["Salary per year", Math.round(r.salary)]);
+  L.push(["Operations per year", Math.round(r.ops)]);
+  L.push(["Total per year", Math.round(r.total)]);
+  L.push(["Total PMPM", r.pmpm.toFixed(2)]);
+  var csv = L.map(function(row){ return row.map(q).join(","); }).join("\r\n");
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8"}));
+  a.download = "staffing-cost-" + S.pop + "-" + r.panel + ".csv";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+});
+
+render();
+
+</script>
+</body>
+</html>
